@@ -1,0 +1,68 @@
+{% extends 'base.html' %}
+
+{% block title %}Flood Risk Analysis | Rainfall Analytics{% endblock %}
+{% block header_title %}Flood Risk Analysis Engine{% endblock %}
+
+{% block content %}
+<div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+    <div class="px-6 py-5 border-b border-gray-200 bg-gray-50 flex justify-between items-center">
+        <h3 class="text-lg font-bold text-gray-800">Regional Flood Risk Assessment</h3>
+        <p class="text-xs text-gray-500">Based on historical rainfall standard deviation</p>
+    </div>
+    
+    <div class="p-0 overflow-x-auto">
+        <table class="min-w-full divide-y divide-gray-200 text-left text-sm">
+            <thead class="bg-gray-100/50">
+                <tr>
+                    <th scope="col" class="px-6 py-4 font-semibold text-gray-600 uppercase tracking-wider">Subdivision</th>
+                    <th scope="col" class="px-6 py-4 font-semibold text-gray-600 uppercase tracking-wider whitespace-nowrap">Avg Annual Rainfall</th>
+                    <th scope="col" class="px-6 py-4 font-semibold text-gray-600 uppercase tracking-wider">Z-Score (Deviation)</th>
+                    <th scope="col" class="px-6 py-4 font-semibold text-gray-600 uppercase tracking-wider text-right">Risk Classification</th>
+                </tr>
+            </thead>
+            <tbody class="bg-white divide-y divide-gray-100">
+                {% for row in risk_data %}
+                <tr class="group hover:bg-gray-50 transition-colors duration-200">
+                    <td class="px-6 py-4 whitespace-nowrap font-medium text-gray-800 group-hover:text-blue-600 transition-colors">
+                        {{ row.subdivision }}
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-gray-600">
+                        {{ row.mean_annual|floatformat:1 }} mm
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <div class="flex items-center">
+                            <span class="text-gray-700 mr-2">{{ row.z_score }}</span>
+                            <!-- Visual indicator bar -->
+                            <div class="w-16 h-1.5 bg-gray-200 rounded-full overflow-hidden">
+                                <div class="h-full {{ row.color }} rounded-full" 
+                                    style="width: 
+                                        {% if row.z_score > 0 %}
+                                            {% if row.z_score > 2 %}100{% else %}
+                                                {% widthratio row.z_score 2 100 %}
+                                            {% endif %}
+                                        {% else %}0{% endif %}%;">
+                                </div>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-right">
+                        <span class="px-3 py-1 inline-flex text-xs leading-5 font-bold rounded-full {{ row.color }} text-white shadow-sm ring-1 ring-inset ring-black/10 transition-transform group-hover:scale-105 tooltip">
+                            {{ row.risk_level }}
+                            <span class="tooltip-text absolute bottom-full mb-1 right-0 bg-gray-800 text-white font-normal text-xs px-2 py-1 rounded w-max">
+                                Expected flood likelihood
+                            </span>
+                        </span>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="4" class="px-6 py-8 text-center text-gray-500">
+                        No data available for the current filter criteria.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

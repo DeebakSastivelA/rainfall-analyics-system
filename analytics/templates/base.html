@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Rainfall Analytics System{% endblock %}</title>
+    <!-- Tailwind CSS via Link (No script tags) -->
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <style>
+        /* CSS-Only Interactions */
+        .group:hover .group-hover\:block { display: block; }
+        .group:hover .group-hover\:scale-105 { transform: scale(1.05); }
+        .group:hover .group-hover\:shadow-xl { box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04); }
+        
+        .animate-pulse-slow {
+            animation: pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+
+        /* Tooltip behavior */
+        .tooltip .tooltip-text {
+            visibility: hidden;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        .tooltip:hover .tooltip-text {
+            visibility: visible;
+            opacity: 1;
+        }
+
+        /* Chart Bar fill animations */
+        .chart-bar {
+            transition: height 1s ease-in-out;
+        }
+        
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800 font-sans tracking-wide antialiased">
+    
+    <div class="flex h-screen overflow-hidden">
+        
+        <!-- Sidebar Navigation -->
+        <aside class="w-64 bg-gray-900 text-white flex-shrink-0 border-r border-gray-800 flex flex-col transition-all duration-300 z-10 hidden md:block relative shadow-2xl">
+            <div class="h-16 flex items-center justify-center border-b border-gray-800 bg-gray-950">
+                <span class="text-lg font-bold tracking-widest text-[#3b82f6]">RAINFALL <span class="text-white">DASHBOARD</span></span>
+            </div>
+            
+            <nav class="flex-1 overflow-y-auto px-4 py-6 space-y-2">
+                <a href="{% url 'dashboard' %}" class="block px-4 py-3 rounded-lg transition-all duration-200 {% if active_tab == 'dashboard' %}bg-blue-600 text-white shadow-lg{% else %}text-gray-400 hover:bg-gray-800 hover:text-white{% endif %}">
+                    Dashboard
+                </a>
+                <a href="{% url 'trends' %}" class="block px-4 py-3 rounded-lg transition-all duration-200 {% if active_tab == 'trends' %}bg-blue-600 text-white shadow-lg{% else %}text-gray-400 hover:bg-gray-800 hover:text-white{% endif %}">
+                    Rainfall Trends
+                </a>
+                <a href="{% url 'flood_analysis' %}" class="block px-4 py-3 rounded-lg transition-all duration-200 {% if active_tab == 'flood' %}bg-blue-600 text-white shadow-lg{% else %}text-gray-400 hover:bg-gray-800 hover:text-white{% endif %}">
+                    Flood Analysis
+                </a>
+                <a href="{% url 'map' %}" class="block px-4 py-3 rounded-lg transition-all duration-200 {% if active_tab == 'map' %}bg-blue-600 text-white shadow-lg{% else %}text-gray-400 hover:bg-gray-800 hover:text-white{% endif %}">
+                    Map View
+                </a>
+                <a href="{% url 'reports' %}" class="block px-4 py-3 rounded-lg transition-all duration-200 {% if active_tab == 'reports' %}bg-blue-600 text-white shadow-lg{% else %}text-gray-400 hover:bg-gray-800 hover:text-white{% endif %}">
+                    Reports
+                </a>
+            </nav>
+            
+            <div class="p-4 border-t border-gray-800">
+                <p class="text-xs text-gray-500 text-center uppercase tracking-wider">IMD Data Platform</p>
+                <p class="text-[10px] text-gray-600 text-center mt-1">CSS-Only UI Architecture</p>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <div class="flex-1 flex flex-col relative overflow-hidden">
+            
+            <!-- Top Filter Bar -->
+            <header class="h-16 bg-white shadow flex items-center px-6 sticky top-0 z-20 justify-between">
+                <div>
+                    <h1 class="text-xl font-bold text-gray-800">{% block header_title %}Analytics Overview{% endblock %}</h1>
+                </div>
+                
+                <!-- Filter Form (GET) -->
+                <form method="GET" class="flex space-x-3 items-center group">
+                    <div class="relative tooltip">
+                        <select name="subdivision" class="appearance-none bg-gray-100 border border-gray-300 text-gray-700 py-2 px-4 pr-8 rounded leading-tight focus:outline-none focus:bg-white focus:border-blue-500 hover:border-gray-400 cursor-pointer shadow-sm transition-all text-sm group-hover:border-blue-400">
+                            <option value="">All Regions</option>
+                            {% for sub in filter_opts.subdivisions %}
+                                <option value="{{ sub }}" {% if current_subdivision == sub %}selected{% endif %}>{{ sub }}</option>
+                            {% endfor %}
+                        </select>
+                        <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-gray-700">
+                            <svg class="fill-current h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z"/></svg>
+                        </div>
+                        <span class="tooltip-text absolute top-full mt-2 left-1/2 transform -translate-x-1/2 bg-gray-800 text-white text-xs px-2 py-1 rounded w-max">Filter by Subdivision</span>
+                    </div>
+
+                    <div class="relative tooltip">
+                        <select name="year" class="appearance-none bg-gray-100 border border-gray-300 text-gray-700 py-2 px-4 pr-8 rounded leading-tight focus:outline-none focus:bg-white focus:border-blue-500 hover:border-gray-400 cursor-pointer shadow-sm transition-all text-sm">
+                            <option value="">All Years</option>
+                            {% for yr in filter_opts.years %}
+                                <option value="{{ yr }}" {% if current_year == yr|stringformat:"s" %}selected{% endif %}>{{ yr }}</option>
+                            {% endfor %}
+                        </select>
+                        <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-gray-700">
+                            <svg class="fill-current h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z"/></svg>
+                        </div>
+                        <span class="tooltip-text absolute top-full mt-2 left-1/2 transform -translate-x-1/2 bg-gray-800 text-white text-xs px-2 py-1 rounded w-max">Filter by Year</span>
+                    </div>
+
+                    <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 px-6 rounded shadow-md transition-all duration-300 hover:scale-105 active:scale-95 text-sm">
+                        Apply Filters
+                    </button>
+                    {% if current_subdivision or current_year %}
+                    <a href="?" class="bg-transparent border border-gray-400 text-gray-600 hover:bg-gray-100 hover:text-gray-800 font-semibold py-2 px-4 rounded transition-all text-sm ml-2 text-center flex items-center tooltip hover:shadow-sm">
+                        Reset
+                    </a>
+                    {% endif %}
+                </form>
+            </header>
+
+            <!-- Active Filters Display -->
+            {% if current_subdivision or current_year %}
+            <div class="bg-blue-50 px-6 py-2 border-b border-blue-100 flex items-center text-sm">
+                <span class="font-medium text-blue-800 mr-3">Active Filters:</span>
+                <div class="flex space-x-2">
+                    {% if current_subdivision %}
+                    <span class="bg-white border border-blue-200 text-blue-700 px-3 py-1 rounded-full shadow-sm text-xs">{{ current_subdivision }}</span>
+                    {% endif %}
+                    {% if current_year %}
+                    <span class="bg-white border border-blue-200 text-blue-700 px-3 py-1 rounded-full shadow-sm text-xs">Year: {{ current_year }}</span>
+                    {% endif %}
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Page Content -->
+            <main class="flex-1 overflow-x-hidden overflow-y-auto bg-gray-50 p-6">
+                {% block content %}
+                <!-- Child templates will inject into here -->
+                {% endblock %}
+            </main>
+        </div>
+    </div>
+</body>
+</html>
